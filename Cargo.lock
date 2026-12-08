@@ -117,9 +117,9 @@ dependencies = [
 
 [[package]]
 name = "bake-test"
-version = "0.3.10"
+version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2077e211d72bb3c4134fc0b75304ddbd7010e30621de0586217d2e5d633021ef"
+checksum = "41b9becbaaa656fc7a9cb03f352a830c618550138d5751677f28c2528690320b"
 dependencies = [
  "bake",
  "serde_json",
