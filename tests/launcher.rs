@@ -462,7 +462,8 @@ fn regenerate_bootstraps_the_task_crate_and_refreshes_dependency_links() {
     write(
         directory.path(),
         "bake/src/bin/tasks.rs",
-        "fn main() {}\n\n// Preserve project task source.\n\n#[path = \"__bake_generated_tasks/mod.rs\"]\nmod __bake_generated_tasks;\n",
+        // Reference `bake` as a task binary does, since Cargo warns about unused dependencies.
+        "use bake as _;\n\nfn main() {}\n\n// Preserve project task source.\n\n#[path = \"__bake_generated_tasks/mod.rs\"]\nmod __bake_generated_tasks;\n",
     );
     write(
         directory.path(),
