@@ -2,7 +2,7 @@
 name = "cargo-bake"
 version = "0.3.0"
 edition = "2024"
-rust-version = "1.87"
+rust-version = "1.88"
 license = "MIT"
 repository = "https://github.com/base-rs/cargo-bake"
 description = "Cargo launcher for project-local Bake tasks"
