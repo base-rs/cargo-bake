@@ -50,8 +50,8 @@ pub(crate) struct Project {
 
 /// The `bake` requirement written into a newly bootstrapped task package.
 ///
-/// The launcher is versioned independently of the `bake` library, so this is not the launcher's own version. It names the `bake` releases expected to compile the generated `main.rs`, which calls `bake::Registry::discover()?.run()`, and to read the project root from `BAKE_PROJECT_ROOT`. `bake` 0.20 is the first release known to support both. The upper bound follows the Base convention for `bake` requirements; a 0.x release may still break them. The test workflow's `bootstrap` job compiles the generated package against the newest published `bake` on each run, so the next run after such a release would fail.
-const BAKE_REQUIREMENT: &str = ">=0.20, <1";
+/// The launcher is versioned independently of the `bake` library, so this is not the launcher's own version. It is the oldest `bake` release that compiles the generated `main.rs`, which calls `bake::Registry::discover()?.run()`, and reads the project root from `BAKE_PROJECT_ROOT`. It has no upper bound, following the Base convention for development tooling: a task package and the task libraries it links must resolve to one `bake`, and a bound that excludes a new release would select a second `bake` for whichever requirement allows it. The test workflow's `bootstrap` job compiles the generated package against the newest published `bake` on each run.
+const BAKE_REQUIREMENT: &str = ">=0.20";
 
 struct Location {
     root: PathBuf,
@@ -1501,7 +1501,7 @@ mod tests {
         bootstrap_task_package(&location).unwrap();
         let manifest = fs::read_to_string(&location.task_manifest).unwrap();
         assert!(manifest.contains("name = \"project-name-bake\""));
-        assert!(manifest.contains("\n[dependencies]\nbake = \">=0.20, <1\"\n"));
+        assert!(manifest.contains("\n[dependencies]\nbake = \">=0.20\"\n"));
         assert!(!manifest.contains("[workspace]"));
         assert!(
             fs::read_to_string(&workspace_manifest)

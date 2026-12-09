@@ -442,7 +442,7 @@ fn regenerate_bootstraps_the_task_crate_and_refreshes_dependency_links() {
     assert!(
         fs::read_to_string(&task_manifest_path)
             .unwrap()
-            .contains("\nbake = \">=0.20, <1\"\n")
+            .contains("\nbake = \">=0.20\"\n")
     );
     assert!(bootstrap_source.is_file());
     assert!(
