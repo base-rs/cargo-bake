@@ -50,8 +50,8 @@ pub(crate) struct Project {
 
 /// The `bake` requirement written into a newly bootstrapped task package.
 ///
-/// The launcher is versioned independently of the `bake` library, so this is not the launcher's own version. It is the oldest `bake` release that compiles the generated `main.rs`, which calls `bake::Registry::discover()?.run()`, and reads the project root from `BAKE_PROJECT_ROOT`. It has no upper bound, following the Base convention for development tooling: a task package and the task libraries it links must resolve to one `bake`, and a bound that excludes a new release would select a second `bake` for whichever requirement allows it. The test workflow's `bootstrap` job compiles the generated package against the newest published `bake` on each run.
-const BAKE_REQUIREMENT: &str = ">=0.20";
+/// The launcher is versioned independently of the `bake` library, so this is not the launcher's own version. It is the oldest `bake` release that compiles the generated `main.rs`, which calls `bake::main()`, and reads the project root from `BAKE_PROJECT_ROOT`. It has no upper bound, following the Base convention for development tooling: a task package and the task libraries it links must resolve to one `bake`, and a bound that excludes a new release would select a second `bake` for whichever requirement allows it. The test workflow's `bootstrap` job compiles the generated package against the newest published `bake` on each run.
+const BAKE_REQUIREMENT: &str = ">=0.24";
 
 struct Location {
     root: PathBuf,
@@ -194,6 +194,9 @@ impl Project {
             .join("bake_generated_tasks/mod.rs");
         write_if_changed(&generated_path, &generated_source)?;
         add_generated_module(&binary.src_path)?;
+        if let Some(warning) = main_warning(&binary.src_path) {
+            eprintln!("{warning}");
+        }
 
         if created {
             println!(
@@ -207,6 +210,20 @@ impl Project {
         );
         Ok(())
     }
+}
+
+/// A warning when the task binary's `main` does not call `bake::main()`,
+/// which keeps how task binaries run and report errors up to date with Bake.
+/// The file belongs to the project, so it is never edited.
+fn main_warning(source_path: &Path) -> Option<String> {
+    let source = fs::read_to_string(source_path).ok()?;
+    if source.contains("bake::main()") {
+        return None;
+    }
+    Some(format!(
+        "warning: {} does not call `bake::main()`; replace its `main` with `fn main() -> std::process::ExitCode {{ bake::main() }}` so the task binary reports errors the way the current Bake does",
+        source_path.display()
+    ))
 }
 
 fn locate_with_metadata(manifest: PathBuf, project_metadata: Metadata) -> Result<Location> {
@@ -548,7 +565,7 @@ fn bootstrap_task_package_using(
     if !source_path.exists() {
         write_if_changed(
             &source_path,
-            "fn main() -> bake::Result<()> {\n    bake::Registry::discover()?.run()\n}\n",
+            "fn main() -> std::process::ExitCode {\n    bake::main()\n}\n",
         )?;
     }
 
@@ -1501,7 +1518,7 @@ mod tests {
         bootstrap_task_package(&location).unwrap();
         let manifest = fs::read_to_string(&location.task_manifest).unwrap();
         assert!(manifest.contains("name = \"project-name-bake\""));
-        assert!(manifest.contains("\n[dependencies]\nbake = \">=0.20\"\n"));
+        assert!(manifest.contains("\n[dependencies]\nbake = \">=0.24\"\n"));
         assert!(!manifest.contains("[workspace]"));
         assert!(
             fs::read_to_string(&workspace_manifest)
@@ -1512,7 +1529,7 @@ mod tests {
         assert!(
             fs::read_to_string(&source)
                 .unwrap()
-                .contains("Registry::discover")
+                .contains("bake::main()")
         );
         fs::write(&source, "// keep project task source\n").unwrap();
         bootstrap_task_package(&location).unwrap();
@@ -1674,5 +1691,28 @@ mod tests {
         permissions.set_readonly(true);
         fs::set_permissions(&manifest, permissions).unwrap();
         assert!(add_workspace_member(&manifest, "bake").is_err());
+    }
+
+    #[test]
+    fn warns_when_main_does_not_call_bake_main() {
+        let directory = tempfile::tempdir().unwrap();
+        let source = directory.path().join("main.rs");
+        fs::write(
+            &source,
+            "fn main() -> std::process::ExitCode {\n    bake::main()\n}\n",
+        )
+        .unwrap();
+        assert_eq!(main_warning(&source), None);
+        fs::write(
+            &source,
+            "fn main() -> bake::Result<()> {\n    bake::Registry::discover()?.run()\n}\n",
+        )
+        .unwrap();
+        let warning = main_warning(&source).unwrap();
+        assert!(
+            warning.contains("does not call `bake::main()`"),
+            "{warning}"
+        );
+        assert_eq!(main_warning(&directory.path().join("missing.rs")), None);
     }
 }

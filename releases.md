@@ -1,5 +1,11 @@
 # Releases
 
+## Unreleased
+
+- Start new task packages with `fn main() -> std::process::ExitCode { bake::main() }`, which reports errors through Bake, and require `bake = ">=0.24"`, the first release with `bake::main()`.
+- Warn from `cargo bake --regenerate` when the task binary's `main` does not call `bake::main()`. The file belongs to the project, so it is not changed.
+- Drop `--json` from the launcher help, since Bake 0.24 removed it: end a chain with `:: output:json` instead.
+
 ## v0.3.0
 
 - If you installed the launcher from `bake` 0.20 or `socketry-cargo-bake`, run `cargo uninstall bake` or `cargo uninstall socketry-cargo-bake` before `cargo install cargo-bake --locked`; Cargo refuses to install a binary that another installed package provides. Versions 0.1.0 and 0.2.0 of `cargo-bake` were an unrelated tool for Cargo optimization settings.
