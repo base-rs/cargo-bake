@@ -1,10 +1,12 @@
 # Releases
 
-## Unreleased
+## v0.4.0
 
 - Start new task packages with `fn main() -> std::process::ExitCode { bake::main() }`, which reports errors through Bake, and require `bake = ">=0.24"`, the first release with `bake::main()`.
 - Warn from `cargo bake --regenerate` when the task binary's `main` does not call `bake::main()`. The file belongs to the project, so it is not changed.
 - Drop `--json` from the launcher help, since Bake 0.24 removed it: end a chain with `:: output:json` instead.
+- Start task packages with bake::main(), and warn when a task binary does not call it. ([#4](https://github.com/base-rs/cargo-bake/pull/4))
+- Declare Rust 1.88, and write an open-ended `bake` requirement into bootstrapped task packages. ([#3](https://github.com/base-rs/cargo-bake/pull/3))
 
 ## v0.3.0
 
