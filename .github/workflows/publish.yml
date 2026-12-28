@@ -69,9 +69,11 @@ jobs:
         timeout-minutes: 5
         with:
           components: clippy, rustfmt
+      # Project-specific: unlike the generated template, which pins a published launcher, this repository is the launcher:
+      # install it from the reviewed checkout so the launcher being released is the one that validates and publishes it.
       - name: Install Bake launcher
         timeout-minutes: 5
-        run: cargo install cargo-bake --version 0.3.0 --locked
+        run: cargo install --path . --locked
       - name: Detect a version change
         timeout-minutes: 5
         id: detect
@@ -129,9 +131,11 @@ jobs:
           fi
       - uses: dtolnay/rust-toolchain@stable
         timeout-minutes: 5
+      # Project-specific: unlike the generated template, which pins a published launcher, this repository is the launcher:
+      # install it from the reviewed checkout so the launcher being released is the one that validates and publishes it.
       - name: Install Bake launcher
         timeout-minutes: 5
-        run: cargo install cargo-bake --version 0.3.0 --locked
+        run: cargo install --path . --locked
       # Before anything is published: the commit is on main's first-parent history, the
       # workflow's token can tag it, and every package is already on crates.io.
       - name: Check that the release can be published and tagged
